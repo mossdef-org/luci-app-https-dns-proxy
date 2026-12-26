@@ -8,6 +8,7 @@
 "use strict";
 "require form";
 "require rpc";
+"require ui";
 "require view";
 "require tools.widgets as widgets";
 "require uci";
@@ -28,6 +29,12 @@ function validateLogfile(section_id, value) {
 	);
 }
 
+// OpenWrt 25.12 moved the DNS settings from the "DHCP and DNS" page to their own.
+function getDnsPage(menu) {
+	var network = menu?.children?.admin?.children?.network;
+	return network?.children?.dns ? "dns" : "dhcp";
+}
+
 return view.extend({
 	load: function () {
 		return Promise.all([
@@ -35,6 +42,7 @@ return view.extend({
 			L.resolveDefault(hdp.getProviders(pkg.Name), {}),
 			L.resolveDefault(uci.load(pkg.Name), {}),
 			L.resolveDefault(uci.load("dhcp"), {}),
+			L.resolveDefault(ui.menu.load(), {}),
 		]);
 	},
 
@@ -78,9 +86,9 @@ return view.extend({
 				"dnsmasq_config_update_option",
 				_("Update DNSMASQ Config on Start/Stop"),
 				_(
-					"If update option is selected, the %s'DNS Forwards' section of DHCP and DNS%s will be automatically updated to use selected DoH providers (%smore information%s)."
+					"If update option is selected, the %s'DNS Forwards' section of the DNS settings%s will be automatically updated to use selected DoH providers (%smore information%s)."
 				).format(
-					'<a href="' + L.url("admin", "network", "dhcp") + '">',
+					'<a href="' + L.url("admin", "network", getDnsPage(data[4])) + '">',
 					"</a>",
 					'<a href="' + pkg.URL + "#default-settings" + '" target="_blank">',
 					"</a>"
