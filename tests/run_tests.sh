@@ -454,6 +454,26 @@ STUB
 	else
 		fail "setInitAction missing action whitelist"
 	fi
+
+	# ── getProviders without providers.json: valid JSON from the directory ──
+	_providers_tmp="$(mktemp -d)"
+	mkdir "$_providers_tmp/empty"
+	for _case in "all:$PWD/$PROVIDERS_DIR" "no:$_providers_tmp/empty"; do
+		_dir="${_case#*:}"
+		sed -e "s|^readonly providersDir=.*|readonly providersDir='$_dir'|" \
+			-e "s|^readonly providersJson=.*|readonly providersJson='$_providers_tmp/none.json'|" \
+			"$RPC_SCRIPT" > "$_providers_tmp/rpc"
+		_expected="$(find "$_dir" -name '*.json' | wc -l | tr -d ' ')"
+		_actual="$(echo '{"name":"https-dns-proxy"}' | IPKG_INSTROOT="$PWD/tests/stubs" bash "$_providers_tmp/rpc" call getProviders 2>/dev/null |
+			python3 -c 'import json,sys; print(len(json.load(sys.stdin)["https-dns-proxy"]))' 2>/dev/null)"
+		n_tests=$((n_tests + 1))
+		if [ "$_actual" = "$_expected" ]; then
+			pass "getProviders lists ${_case%%:*} providers of the directory"
+		else
+			fail "getProviders with ${_case%%:*} providers in the directory" "expected $_expected, got ${_actual:-invalid JSON}"
+		fi
+	done
+	rm -r "$_providers_tmp"
 else
 	echo "  SKIP: RPC script not found at $RPC_SCRIPT"
 fi

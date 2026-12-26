@@ -103,15 +103,17 @@ get_platform_support() {
 }
 
 get_providers() {
-	local f
+	local f sep=
 	echo '{"https-dns-proxy":'
 	if [ -s "$providersJson" ]; then
 		cat "$providersJson"
 	else
 		echo '['
-		for f in "$providersDir"/*; do
+		for f in "$providersDir"/*.json; do
+			[ -s "$f" ] || continue
+			printf '%s' "$sep"
 			cat "$f"
-			echo ','
+			sep=','
 		done
 		echo ']'
 	fi
